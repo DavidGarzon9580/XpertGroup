@@ -1,0 +1,31 @@
+jobs:
+- job: sonar
+  pool:
+    vmImage: ubuntu-latest
+
+  steps:
+
+  - task: SonarCloudPrepare@1
+    inputs:
+      SonarCloud: 'sonar-service-connection'
+      organization: 'tusonarorg'
+      scannerMode: 'CLI'
+      configMode: 'manual'
+      cliProjectKey: 'xpert-devsecops'
+      cliProjectName: 'xpert-devsecops'
+      cliSources: 'src'
+
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '18.x'
+
+  - script: |
+      npm ci
+      npm test -- --coverage
+    displayName: "Run tests with coverage"
+
+  - task: SonarCloudAnalyze@1
+
+  - task: SonarCloudPublish@1
+    inputs:
+      pollingTimeoutSec: '300'
