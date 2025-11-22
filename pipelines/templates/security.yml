@@ -1,0 +1,13 @@
+jobs:
+- job: security
+  pool:
+    vmImage: ubuntu-latest
+
+  steps:
+
+  - script: |
+      npm install -g snyk
+      snyk test --severity-threshold=high
+    env:
+      SNYK_TOKEN: $(SNYK_TOKEN)
+    displayName: "Run Snyk Vulnerability Scan"
