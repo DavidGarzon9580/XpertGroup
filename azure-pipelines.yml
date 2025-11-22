@@ -1,0 +1,26 @@
+trigger:
+- main
+
+stages:
+- stage: CI
+  displayName: "Build & Test"
+  jobs:
+  - template: pipelines/templates/ci.yml
+
+- stage: Sonar
+  displayName: "SonarCloud Quality"
+  dependsOn: CI
+  jobs:
+  - template: pipelines/templates/sonar.yml
+
+- stage: Security
+  displayName: "Dependency Scan"
+  dependsOn: Sonar
+  jobs:
+  - template: pipelines/templates/security.yml
+
+- stage: Deploy
+  displayName: "Deploy to EKS"
+  dependsOn: Security
+  jobs:
+  - template: pipelines/templates/deploy.yml
