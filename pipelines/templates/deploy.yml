@@ -1,0 +1,13 @@
+jobs:
+- job: deploy
+  pool:
+    vmImage: ubuntu-latest
+
+  steps:
+  - task: Kubernetes@1
+    inputs:
+      connectionType: 'Kubernetes Service Connection'
+      kubernetesServiceEndpoint: 'eks-connection'
+      command: 'apply'
+      useConfigurationFile: true
+      configuration: 'k8s/k8s-deployment.yaml'
