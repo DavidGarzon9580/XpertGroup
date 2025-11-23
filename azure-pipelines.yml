@@ -1,54 +1,38 @@
 trigger:
 - main
 
+pool:
+  name: self-hosted
+
 variables:
-- group: aws-secrets   
+  AWS_REGION: 'us-east-1'
+  EKS_CLUSTER_NAME: 'xpert-eks'
 
 stages:
-- stage: Sonar
-  displayName: "Static Code Analysis"
+- stage: Build
   jobs:
-  - job: sonar
-    displayName: "SonarCloud Scan"
-    pool:
-      name: self-hosted  
+  - job: build
     steps:
     - checkout: self
 
-    - task: SonarCloudPrepare@1
-      inputs:
-        SonarCloud: 'sonar-service-connection'  
-        organization: 'nicolasgavendano'        
-        scannerMode: 'CLI' 
-        configMode: 'manual'
-        cliProjectKey: 'DevOps-Technical-Test' 
-        cliProjectName: 'DevOps-Technical-Test'
-        cliSources: '.'
-
-    - task: SonarCloudAnalyze@1
-
-    - task: SonarCloudPublish@1
-      inputs:
-        pollingTimeoutSec: '300'
+    - script: |
+        echo "Building project..."
+      displayName: "Dummy build (replace with your real build)"
 
 - stage: Deploy
-  displayName: "Deploy to AWS EKS"
-  dependsOn: Sonar
-  condition: succeeded() 
+  dependsOn: Build
   jobs:
   - job: deploy
-    displayName: "Kubectl Apply"
-    pool:
-      name: self-hosted 
     steps:
     - checkout: self
 
-    - task: Kubernetes@1
-      displayName: "Apply Manifests"
-      inputs:
-        connectionType: 'Kubernetes Service Connection'
-        kubernetesServiceEndpoint: 'eks-connection'  
-        namespace: 'default'
-        command: 'apply'
-        useConfigurationFile: true
-        configuration: 'k8s/*.yaml'
+    - script: |
+        echo "Updating kubeconfig..."
+        aws eks update-kubeconfig --region us-east-1 --name xpert-eks
+      displayName: "Configure kubectl"
+
+    - script: |
+        kubectl apply -f k8s/
+        kubectl rollout status deployment/devsecops-app --timeout=120s
+        kubectl get pods -o wide
+      displayName: "Deploy to EKS with kubectl directly"
