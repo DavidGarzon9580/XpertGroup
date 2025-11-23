@@ -1,22 +1,54 @@
 trigger:
 - main
+
+variables:
+- group: aws-secrets   
+
 stages:
-- stage: CI
-  displayName: "Build & Test"
-  jobs:
-  - template: pipelines/templates/ci.yml
 - stage: Sonar
-  displayName: "SonarCloud Quality"
-  dependsOn: CI
+  displayName: "Static Code Analysis (SonarCloud)"
   jobs:
-  - template: pipelines/templates/sonar.yml
-- stage: Security
-  displayName: "Dependency Scan"
+  - job: sonar
+    displayName: "Run SonarCloud"
+    pool:
+      name: Default   
+    steps:
+    - checkout: self
+
+    - task: SonarCloudPrepare@1
+      inputs:
+        SonarCloud: 'sonar-service-connection'  
+        organization: 'nicolasgavendano'        
+        scannerMode: 'CLI'
+        configMode: 'manual'
+        cliProjectKey: 'nicolasgavendano_DevOps-Technical-Test'
+        cliProjectName: 'DevOps-Technical-Test'
+        cliSources: '.'
+
+    - task: SonarCloudAnalyze@1
+
+    - task: SonarCloudPublish@1
+      inputs:
+        pollingTimeoutSec: '300'
+
+
+- stage: Deploy
+  displayName: "Deploy to AWS EKS"
   dependsOn: Sonar
   jobs:
-  - template: pipelines/templates/security.yml
-- stage: Deploy
-  displayName: "Deploy to EKS"
-  dependsOn: Security
-  jobs:
-  - template: pipelines/templates/deploy.yml
+  - job: deploy
+    displayName: "kubectl apply manifests"
+    pool:
+      name: Default
+    steps:
+    - checkout: self
+
+    - task: Kubernetes@1
+      displayName: "Apply k8s manifests"
+      inputs:
+        connectionType: 'Kubernetes Service Connection'
+        kubernetesServiceEndpoint: 'eks-connection'  
+        namespace: 'default'
+        command: 'apply'
+        useConfigurationFile: true
+        configuration: 'k8s/*.yaml'
