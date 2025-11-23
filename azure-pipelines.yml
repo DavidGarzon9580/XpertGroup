@@ -6,12 +6,12 @@ variables:
 
 stages:
 - stage: Sonar
-  displayName: "Static Code Analysis (SonarCloud)"
+  displayName: "Static Code Analysis"
   jobs:
   - job: sonar
-    displayName: "Run SonarCloud"
+    displayName: "SonarCloud Scan"
     pool:
-      name: Default   
+      name: self-hosted  
     steps:
     - checkout: self
 
@@ -19,9 +19,9 @@ stages:
       inputs:
         SonarCloud: 'sonar-service-connection'  
         organization: 'nicolasgavendano'        
-        scannerMode: 'CLI'
+        scannerMode: 'CLI' 
         configMode: 'manual'
-        cliProjectKey: 'nicolasgavendano_DevOps-Technical-Test'
+        cliProjectKey: 'DevOps-Technical-Test' 
         cliProjectName: 'DevOps-Technical-Test'
         cliSources: '.'
 
@@ -31,20 +31,20 @@ stages:
       inputs:
         pollingTimeoutSec: '300'
 
-
 - stage: Deploy
   displayName: "Deploy to AWS EKS"
   dependsOn: Sonar
+  condition: succeeded() 
   jobs:
   - job: deploy
-    displayName: "kubectl apply manifests"
+    displayName: "Kubectl Apply"
     pool:
-      name: Default
+      name: self-hosted 
     steps:
     - checkout: self
 
     - task: Kubernetes@1
-      displayName: "Apply k8s manifests"
+      displayName: "Apply Manifests"
       inputs:
         connectionType: 'Kubernetes Service Connection'
         kubernetesServiceEndpoint: 'eks-connection'  

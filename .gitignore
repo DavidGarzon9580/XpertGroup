@@ -26,3 +26,14 @@ bin
 .classpath
 .project
 target
+
+# --- Ignorar archivos de Terraform ---
+**/.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+.terraform.lock.hcl
+
+# --- Ignorar archivos de sistema/IDE ---
+.DS_Store
+.vscode/
