@@ -8,26 +8,21 @@ jobs:
   - checkout: self
 
   - powershell: |
-      if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
-        Write-Error "Java no está disponible en el agente"
+      Write-Host "SONAR_TOKEN variable check:"
+      Write-Host "Length: $($env:SONAR_TOKEN.Length)"
+      if (-not $env:SONAR_TOKEN) {
+        Write-Error "SONAR_TOKEN is NOT available in environment!"
         exit 1
       }
-      java -version
-    displayName: Verify Java
 
-  - powershell: |
-      npm --version
-    displayName: Verify npm
-
-  - powershell: |
       npm install -g sonar-scanner
-    displayName: Install sonar-scanner
 
-  - powershell: |
       sonar-scanner `
-        -Dsonar.projectKey="xpert-devsecops" `
+        -Dsonar.projectKey="DevOps-Technical-Test" `
         -Dsonar.organization="nicolasgavendano" `
         -Dsonar.sources="src" `
         -Dsonar.host.url="https://sonarcloud.io" `
-        -Dsonar.token="$(SONAR_TOKEN)"
+        -Dsonar.token="$env:SONAR_TOKEN"
     displayName: Run SonarCloud scan
+    env:
+      SONAR_TOKEN: $(SONAR_TOKEN)
