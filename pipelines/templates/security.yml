@@ -1,21 +1,7 @@
-jobs:
-- job: security
-  displayName: Snyk scan
-  pool:
-    vmImage: ubuntu-latest
-
-  steps:
-  - checkout: self
-
-  - task: NodeTool@0
-    inputs:
-      versionSpec: 18.x
-
-  - script: |
-      npm ci
-      npm install -g snyk
-      snyk auth $(SNYK_TOKEN)
-      snyk test --severity-threshold=high
-    displayName: Run Snyk Vulnerability Scan
-    env:
-      SNYK_TOKEN: $(SNYK_TOKEN)
+steps:
+- script: |
+    npm install -g snyk
+    snyk test --severity-threshold=high
+  env:
+    SNYK_TOKEN: $(SNYK_TOKEN)
+  displayName: "Snyk scan"
