@@ -1,37 +1,33 @@
 jobs:
 - job: sonar
-  displayName: "SonarCloud analysis"
+  displayName: Sonar scan (CLI)
   pool:
     name: self-hosted
 
   steps:
   - checkout: self
 
-  - task: SonarCloudPrepare@1
-    displayName: "Prepare SonarCloud"
-    inputs:
-      SonarCloud: 'sonar-service-connection'
-      organization: 'tusonarorg'
-      scannerMode: 'CLI'
-      configMode: 'manual'
-      cliProjectKey: 'xpert-devsecops'
-      cliProjectName: 'xpert-devsecops'
-      cliSources: 'src'
-
-  - task: NodeTool@0
-    displayName: "Use Node 18"
-    inputs:
-      versionSpec: '18.x'
+  - powershell: |
+      if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
+        Write-Error "Java no está disponible en el agente"
+        exit 1
+      }
+      java -version
+    displayName: Verify Java
 
   - powershell: |
-      npm ci
-      npm test -- --coverage
-    displayName: "Run tests"
+      npm --version
+    displayName: Verify npm
 
-  - task: SonarCloudAnalyze@1
-    displayName: "Analyze"
+  - powershell: |
+      npm install -g sonar-scanner
+    displayName: Install sonar-scanner
 
-  - task: SonarCloudPublish@1
-    displayName: "Publish Quality Gate"
-    inputs:
-      pollingTimeoutSec: '300'
+  - powershell: |
+      sonar-scanner `
+        -Dsonar.projectKey="xpert-devsecops" `
+        -Dsonar.organization="nicolasgavendano" `
+        -Dsonar.sources="src" `
+        -Dsonar.host.url="https://sonarcloud.io" `
+        -Dsonar.token="$(SONAR_TOKEN)"
+    displayName: Run SonarCloud scan

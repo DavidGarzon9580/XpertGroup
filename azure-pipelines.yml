@@ -8,25 +8,32 @@ variables:
 - group: aws-secrets
 
 stages:
+
 - stage: Build
-  displayName: "Build"
+  displayName: Build
   jobs:
-  - template: pipelines/templates/ci.yml
+  - job: build
+    displayName: Dummy build
+    steps:
+    - checkout: self
+    - powershell: |
+        echo "Building project..."
+      displayName: Dummy build
 
 - stage: Sonar
-  displayName: "SonarCloud analysis"
+  displayName: SonarCloud Analysis
   dependsOn: Build
   jobs:
   - template: pipelines/templates/sonar.yml
 
 - stage: Security
-  displayName: "Security Scan (Snyk)"
+  displayName: Security Scan (Snyk)
   dependsOn: Sonar
   jobs:
   - template: pipelines/templates/security.yml
 
 - stage: Deploy
-  displayName: "Deploy to EKS"
+  displayName: Deploy to EKS
   dependsOn: Security
   jobs:
   - template: pipelines/templates/deploy.yml

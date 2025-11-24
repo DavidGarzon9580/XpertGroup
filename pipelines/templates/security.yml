@@ -1,7 +1,6 @@
-
 jobs:
 - job: snyk
-  displayName: "Snyk scan"
+  displayName: Snyk vulnerability scan
   pool:
     name: self-hosted
 
@@ -9,20 +8,12 @@ jobs:
   - checkout: self
 
   - powershell: |
-      node -v
-      if ($LASTEXITCODE -ne 0) {
-        Write-Host "Node no encontrado. Instalando nodejs-lts con choco..."
-        choco install nodejs-lts -y
-        refreshenv
-      }
-      node -v
-      npm -v
-    displayName: "Ensure Node.js"
-
-  - powershell: |
       npm install -g snyk
       snyk --version
+    displayName: Install Snyk
+
+  - powershell: |
       snyk test --severity-threshold=high
+    displayName: Run Snyk scan
     env:
-      SNYK_TOKEN: $(SNYK_TOKEN)  
-    displayName: "Run Snyk Vulnerability Scan"
+      SNYK_TOKEN: $(SNYK_TOKEN)
