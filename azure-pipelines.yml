@@ -5,7 +5,8 @@ pool:
   name: self-hosted
 
 variables:
-- group: aws-secrets   
+- group: aws-secrets
+
 stages:
 - stage: Build
   jobs:
@@ -39,6 +40,19 @@ stages:
         AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
         AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
         AWS_REGION: $(AWS_REGION)
+
+    - powershell: |
+        $awsPath = "C:\Program Files\Amazon\AWSCLIV2"
+        if (Test-Path "$awsPath\aws.exe") {
+          $env:PATH = "$awsPath;$env:PATH"
+          Write-Host "AWS CLI inyectado al PATH del job ✅"
+        } else {
+          Write-Error "No se encontró aws.exe en $awsPath"
+        }
+
+        where aws
+        & "$awsPath\aws.exe" --version
+      displayName: "Force AWS path"
 
     - powershell: |
         $kube = "$(Pipeline.Workspace)\kubeconfig"
