@@ -9,71 +9,24 @@ variables:
 
 stages:
 - stage: Build
+  displayName: "Build"
   jobs:
-  - job: build
-    pool:
-      name: self-hosted
-    steps:
-    - checkout: self
-    - powershell: echo "Dummy build step"
+  - template: pipelines/templates/ci.yml
 
-- stage: SonarCloud
+- stage: Sonar
+  displayName: "SonarCloud analysis"
   dependsOn: Build
   jobs:
-  - job: sonar
-    pool:
-      name: self-hosted
-    steps:
-    - checkout: self
-    - template: pipelines/templates/sonar.yml
+  - template: pipelines/templates/sonar.yml
 
 - stage: Security
-  dependsOn: SonarCloud
+  displayName: "Security Scan (Snyk)"
+  dependsOn: Sonar
   jobs:
-  - job: snyk
-    pool:
-      name: self-hosted
-    steps:
-    - checkout: self
-    - template: pipelines/templates/security.yml
+  - template: pipelines/templates/security.yml
 
 - stage: Deploy
+  displayName: "Deploy to EKS"
   dependsOn: Security
   jobs:
-  - job: deploy
-    pool:
-      name: self-hosted
-    steps:
-    - checkout: self
-
-    - powershell: aws --version
-      displayName: "Check AWS CLI"
-
-    - powershell: |
-        aws sts get-caller-identity
-      env:
-        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
-        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
-        AWS_REGION: $(AWS_REGION)
-      displayName: "Verify AWS credentials"
-
-    - powershell: |
-        $kube = "$(Pipeline.Workspace)\kubeconfig"
-        aws eks update-kubeconfig `
-          --region "$(AWS_REGION)" `
-          --name "$(EKS_CLUSTER_NAME)" `
-          --kubeconfig $kube
-      env:
-        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
-        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
-        AWS_REGION: $(AWS_REGION)
-      displayName: "Configure kubectl"
-
-    - powershell: |
-        kubectl config current-context
-        kubectl get nodes
-        kubectl apply -f k8s/
-        kubectl rollout status deployment/devsecops-app --timeout=120s
-        kubectl get svc
-        kubectl get pods -o wide
-      displayName: "Deploy to EKS"
+  - template: pipelines/templates/deploy.yml

@@ -1,26 +1,37 @@
-steps:
+jobs:
+- job: sonar
+  displayName: "SonarCloud analysis"
+  pool:
+    name: self-hosted
 
-- task: SonarCloudPrepare@1
-  inputs:
-    SonarCloud: 'sonar-service-connection'
-    organization: 'tusonarorg'
-    scannerMode: 'CLI'
-    configMode: 'manual'
-    cliProjectKey: 'xpert-devsecops'
-    cliProjectName: 'xpert-devsecops'
-    cliSources: 'src'
+  steps:
+  - checkout: self
 
-- task: NodeTool@0
-  inputs:
-    versionSpec: '18.x'
+  - task: SonarCloudPrepare@1
+    displayName: "Prepare SonarCloud"
+    inputs:
+      SonarCloud: 'sonar-service-connection'
+      organization: 'tusonarorg'
+      scannerMode: 'CLI'
+      configMode: 'manual'
+      cliProjectKey: 'xpert-devsecops'
+      cliProjectName: 'xpert-devsecops'
+      cliSources: 'src'
 
-- script: |
-    npm ci
-    npm test -- --coverage
-  displayName: "Run tests"
+  - task: NodeTool@0
+    displayName: "Use Node 18"
+    inputs:
+      versionSpec: '18.x'
 
-- task: SonarCloudAnalyze@1
+  - powershell: |
+      npm ci
+      npm test -- --coverage
+    displayName: "Run tests"
 
-- task: SonarCloudPublish@1
-  inputs:
-    pollingTimeoutSec: '300'
+  - task: SonarCloudAnalyze@1
+    displayName: "Analyze"
+
+  - task: SonarCloudPublish@1
+    displayName: "Publish Quality Gate"
+    inputs:
+      pollingTimeoutSec: '300'

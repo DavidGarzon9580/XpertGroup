@@ -1,8 +1,8 @@
 jobs:
 - job: build
-  displayName: Dummy build
+  displayName: "Dummy build"
   steps:
   - checkout: self
   - powershell: |
-      echo "Building project..."
-    displayName: Dummy build
+      echo "Build OK"
+    displayName: "Run build"
