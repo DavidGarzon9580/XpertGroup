@@ -15,9 +15,9 @@ jobs:
         exit 1
       }
 
-      npm install -g sonar-scanner
+      npm install
 
-      sonar-scanner `
+      npx sonar-scanner `
         -Dsonar.projectKey="DevOps-Technical-Test" `
         -Dsonar.organization="nicolasgavendano" `
         -Dsonar.sources="src" `

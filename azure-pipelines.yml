@@ -8,32 +8,89 @@ variables:
 - group: aws-secrets
 
 stages:
-
 - stage: Build
-  displayName: Build
   jobs:
   - job: build
-    displayName: Dummy build
     steps:
     - checkout: self
     - powershell: |
         echo "Building project..."
-      displayName: Dummy build
+      displayName: "Dummy build"
 
-- stage: Sonar
-  displayName: SonarCloud Analysis
+
+- stage: SonarCloud
   dependsOn: Build
   jobs:
   - template: pipelines/templates/sonar.yml
 
+
 - stage: Security
-  displayName: Security Scan (Snyk)
-  dependsOn: Sonar
+  dependsOn: SonarCloud
   jobs:
   - template: pipelines/templates/security.yml
 
+
 - stage: Deploy
-  displayName: Deploy to EKS
   dependsOn: Security
   jobs:
-  - template: pipelines/templates/deploy.yml
+  - job: deploy
+    steps:
+    - checkout: self
+
+    - powershell: |
+        aws --version
+        if ($LASTEXITCODE -ne 0) {
+          Write-Error "AWS CLI no está instalado en el agente"
+        }
+      displayName: "Check AWS CLI"
+
+    - powershell: |
+        aws sts get-caller-identity
+      displayName: "Verify AWS auth"
+      env:
+        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+        AWS_REGION: $(AWS_REGION)
+
+    - powershell: |
+        $awsPath = "C:\Program Files\Amazon\AWSCLIV2"
+        if (Test-Path "$awsPath\aws.exe") {
+          $env:PATH = "$awsPath;$env:PATH"
+          Write-Host "AWS CLI inyectado al PATH del job"
+        } else {
+          Write-Error "No se encontró aws.exe en $awsPath"
+        }
+
+        where aws
+        & "$awsPath\aws.exe" --version
+      displayName: "Force AWS path"
+
+    - powershell: |
+        $kube = "$(Pipeline.Workspace)\kubeconfig"
+
+        aws eks update-kubeconfig `
+          --region "$(AWS_REGION)" `
+          --name "$(EKS_CLUSTER_NAME)" `
+          --kubeconfig $kube
+
+        Write-Host "KUBECONFIG generado en: $kube"
+      displayName: "Configure kubectl"
+      env:
+        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+        AWS_REGION: $(AWS_REGION)
+        KUBECONFIG: $(Pipeline.Workspace)\kubeconfig
+
+    - powershell: |
+        kubectl config current-context
+        kubectl get nodes
+        kubectl apply -f k8s/
+        kubectl rollout status deployment/devsecops-app --timeout=120s
+        kubectl get svc
+        kubectl get pods -o wide
+      displayName: "Deploy to EKS with kubectl"
+      env:
+        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+        AWS_REGION: $(AWS_REGION)
+        KUBECONFIG: $(Pipeline.Workspace)\kubeconfig

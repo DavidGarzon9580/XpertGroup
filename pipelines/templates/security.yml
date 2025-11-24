@@ -1,6 +1,6 @@
 jobs:
-- job: snyk
-  displayName: Snyk vulnerability scan
+- job: security
+  displayName: Security Scan (Snyk)
   pool:
     name: self-hosted
 
@@ -9,11 +9,8 @@ jobs:
 
   - powershell: |
       npm install -g snyk
-      snyk --version
-    displayName: Install Snyk
-
-  - powershell: |
+      snyk auth "$(SNYK_TOKEN)"
       snyk test --severity-threshold=high
-    displayName: Run Snyk scan
+    displayName: "Run Snyk Vulnerability Scan"
     env:
       SNYK_TOKEN: $(SNYK_TOKEN)
