@@ -54,29 +54,35 @@ stages:
         & "$awsPath\aws.exe" --version
       displayName: "Force AWS path"
 
-    - powershell: |
-        $kube = "$(Pipeline.Workspace)\kubeconfig"
+- powershell: |
+    $kube = "$(Pipeline.Workspace)\kubeconfig"
 
-        aws eks update-kubeconfig `
-          --region "$(AWS_REGION)" `
-          --name "$(EKS_CLUSTER_NAME)" `
-          --kubeconfig $kube
+    aws eks update-kubeconfig `
+      --region "$(AWS_REGION)" `
+      --name "$(EKS_CLUSTER_NAME)" `
+      --kubeconfig $kube
 
-        $env:KUBECONFIG = $kube
+    Write-Host "KUBECONFIG generado en: $kube"
 
-        kubectl config current-context
-        kubectl get nodes
-      displayName: "Configure kubectl"
-      env:
-        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
-        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
-        AWS_REGION: $(AWS_REGION)
+  displayName: "Configure kubectl"
+  env:
+    AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+    AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+    AWS_REGION: $(AWS_REGION)
+    KUBECONFIG: $(Pipeline.Workspace)\kubeconfig
 
-    - powershell: |
-        $env:KUBECONFIG = "$(Pipeline.Workspace)\kubeconfig"
 
-        kubectl apply -f k8s/
-        kubectl rollout status deployment/devsecops-app --timeout=120s
-        kubectl get svc
-        kubectl get pods -o wide
-      displayName: "Deploy to EKS with kubectl"
+- powershell: |
+    kubectl config current-context
+    kubectl get nodes
+    kubectl apply -f k8s/
+    kubectl rollout status deployment/devsecops-app --timeout=120s
+    kubectl get svc
+    kubectl get pods -o wide
+
+  displayName: "Deploy to EKS with kubectl"
+  env:
+    AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+    AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+    AWS_REGION: $(AWS_REGION)
+    KUBECONFIG: $(Pipeline.Workspace)\kubeconfig
