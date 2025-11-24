@@ -2,12 +2,10 @@ trigger:
 - main
 
 pool:
-  name: self-hosted   
+  name: self-hosted
 
 variables:
-  AWS_REGION: 'us-east-1'
-  EKS_CLUSTER_NAME: 'xpert-eks'
-
+- group: aws-secrets   
 stages:
 - stage: Build
   jobs:
@@ -35,16 +33,16 @@ stages:
       displayName: "Check AWS CLI"
 
     - powershell: |
-        $env:AWS_ACCESS_KEY_ID     = "$(AWS_ACCESS_KEY_ID)"
-        $env:AWS_SECRET_ACCESS_KEY = "$(AWS_SECRET_ACCESS_KEY)"
-        $env:AWS_REGION            = "$(AWS_REGION)"
-
-        echo "AWS variables listas."
-      displayName: "Set AWS credentials"
+        aws sts get-caller-identity
+      displayName: "Verify AWS auth"
+      env:
+        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+        AWS_REGION: $(AWS_REGION)
 
     - powershell: |
         $kube = "$(Pipeline.Workspace)\kubeconfig"
-        
+
         aws eks update-kubeconfig `
           --region "$(AWS_REGION)" `
           --name "$(EKS_CLUSTER_NAME)" `
@@ -55,6 +53,10 @@ stages:
         kubectl config current-context
         kubectl get nodes
       displayName: "Configure kubectl"
+      env:
+        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+        AWS_REGION: $(AWS_REGION)
 
     - powershell: |
         $env:KUBECONFIG = "$(Pipeline.Workspace)\kubeconfig"
