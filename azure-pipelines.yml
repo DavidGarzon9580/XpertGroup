@@ -2,7 +2,7 @@ trigger:
 - main
 
 pool:
-  name: self-hosted
+  name: self-hosted   
 
 variables:
   AWS_REGION: 'us-east-1'
@@ -15,9 +15,10 @@ stages:
     steps:
     - checkout: self
 
-    - script: |
+    - powershell: |
         echo "Building project..."
-      displayName: "Dummy build (replace with your real build)"
+      displayName: "Dummy build"
+
 
 - stage: Deploy
   dependsOn: Build
@@ -26,13 +27,40 @@ stages:
     steps:
     - checkout: self
 
-    - script: |
-        echo "Updating kubeconfig..."
-        aws eks update-kubeconfig --region us-east-1 --name xpert-eks
+    - powershell: |
+        aws --version
+        if ($LASTEXITCODE -ne 0) {
+          Write-Error "AWS CLI no está instalado en el agente"
+        }
+      displayName: "Check AWS CLI"
+
+    - powershell: |
+        $env:AWS_ACCESS_KEY_ID     = "$(AWS_ACCESS_KEY_ID)"
+        $env:AWS_SECRET_ACCESS_KEY = "$(AWS_SECRET_ACCESS_KEY)"
+        $env:AWS_REGION            = "$(AWS_REGION)"
+
+        echo "AWS variables listas."
+      displayName: "Set AWS credentials"
+
+    - powershell: |
+        $kube = "$(Pipeline.Workspace)\kubeconfig"
+        
+        aws eks update-kubeconfig `
+          --region "$(AWS_REGION)" `
+          --name "$(EKS_CLUSTER_NAME)" `
+          --kubeconfig $kube
+
+        $env:KUBECONFIG = $kube
+
+        kubectl config current-context
+        kubectl get nodes
       displayName: "Configure kubectl"
 
-    - script: |
+    - powershell: |
+        $env:KUBECONFIG = "$(Pipeline.Workspace)\kubeconfig"
+
         kubectl apply -f k8s/
         kubectl rollout status deployment/devsecops-app --timeout=120s
+        kubectl get svc
         kubectl get pods -o wide
-      displayName: "Deploy to EKS with kubectl directly"
+      displayName: "Deploy to EKS with kubectl"
