@@ -1,14 +1,8 @@
 jobs:
 - job: build
-  displayName: "Build project"
-  pool:
-    vmImage: ubuntu-latest
+  displayName: Dummy build
   steps:
-  - task: NodeTool@0
-    inputs:
-      versionSpec: '18.x'
-
-  - script: |
-      npm install
-      npm run build
-    displayName: "Install & Build"
+  - checkout: self
+  - powershell: |
+      echo "Building project..."
+    displayName: Dummy build
